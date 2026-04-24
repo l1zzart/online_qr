@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ</title>
+
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+<div class="container">
+    <div class="card" id="loginBlock">
+        <h3>Вход администратора</h3>
+        <input id="login" placeholder="Логин">
+        <input id="password" type="password" placeholder="Пароль">
+        <button onclick="login()">Войти</button>
+    </div>
+
+    <div id="adminPanel" style="display:none;">
+
+    <div class="card">
+        <h3>📷 Сканирование QR</h3>
+        <div id="reader"></div>
+    </div>
+
+    <div class="card">
+        <h3>✍️ Ручной допуск по ID</h3>
+        <input id="manualId" placeholder="Введите ID участника">
+        <button onclick="checkManual()">Допустить</button>
+    </div>
+
+    <div class="card">
+      <h3>Список участников</h3>
+      <button onclick="loadUsers()">Обновить</button>
+      <div id="list"></div>
+    </div>
+
+  </div>
+
+  <a href="user.html">← Я участник</a>
+</div>
+
+<script>
+const API = "/api";
+
+async function login() {
+  let login = document.getElementById("login").value;
+  let password = document.getElementById("password").value;
+
+  let res = await fetch(API + "/login", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ login, password })
+  });
+
+  if (res.ok) {
+    document.getElementById("loginBlock").style.display = "none";
+    document.getElementById("adminPanel").style.display = "block";
+
+    startScanner();
+  } else {
+    alert("Ошибка входа");
+  }
+}
+
+function startScanner() {
+  const html5QrCode = new Html5Qrcode("reader");
+
+  html5QrCode.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: 200 },
+    async (decodedText) => {
+      await fetch(API + "/checkin/" + decodedText, {method:"POST"});
+      alert("Участник допущен!");
+      loadUsers();
+    }
+  );
+}
+
+async function loadUsers() {
+  let res = await fetch(API + "/users");
+  let users = await res.json();
+
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  users.forEach(u => {
+    list.innerHTML += `
+      <div class="user">
+        <b>${u.name}</b><br>
+        ${u.email}<br>
+        ${u.checkedIn ? "✅ Допущен" : "⏳"}
+      </div>
+    `;
+  });
+}
+
+async function checkManual() {
+  let id = document.getElementById("manualId").value.trim();
+
+  if (!id) {
+    alert("Введите ID");
+    return;
+  }
+
+  let res = await fetch(API + "/checkin/" + id, {
+    method: "POST"
+  });
+
+  if (res.ok) {
+    alert("Участник допущен (вручную)");
+    loadUsers();
+  } else {
+    alert("Пользователь не найден");
+  }
+}
+</script>
+
+</body>
+</html>

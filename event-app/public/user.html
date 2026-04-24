@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Регистрация</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+  <link rel="stylesheet" href="styles.css">
+
+</head>
+
+<body>
+
+<div class="container">
+  <div class="card">
+    <h2> Регистрация</h2>
+
+    <input id="name" placeholder="Имя">
+    <input id="email" placeholder="Email">
+
+    <button onclick="register()">Получить QR</button>
+
+    <canvas id="qr"></canvas>
+    <div id="status" class="status"></div>
+  </div>
+
+  <div class="link">
+    <a href="admin.html">Я администратор →</a>
+  </div>
+</div>
+
+<script>
+const API = "/api";
+let currentUserId = null;
+
+function validate(name, email) {
+  if (!name || !email) {
+    alert("Заполните все поля");
+    return false;
+  }
+  if (!email.includes("@")) {
+    alert("Введите корректный email");
+    return false;
+  }
+  return true;
+}
+
+async function register() {
+  let name = document.getElementById("name").value.trim();
+  let email = document.getElementById("email").value.trim();
+
+  if (!validate(name, email)) return;
+
+  let res = await fetch(API + "/register", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({name, email})
+  });
+
+  if (!res.ok) {
+    let err = await res.json();
+    alert(err.error);
+    return;
+  }
+
+  let user = await res.json();
+  currentUserId = user.id;
+
+  QRCode.toCanvas(document.getElementById("qr"), user.id);
+
+  document.getElementById("status").innerText = " Ожидает допуска ...";
+
+  setInterval(updateStatus, 3000);
+}
+
+async function updateStatus() {
+  let res = await fetch(API + "/user/" + currentUserId);
+  let user = await res.json();
+
+  if (user.checkedIn) {
+    document.getElementById("status").innerText = " Вы допущены! :)";
+  }
+}
+</script>
+
+</body>
+</html>

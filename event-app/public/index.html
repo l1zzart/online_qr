@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Выбор режима</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<div class="container">
+
+  <div class="card" style="text-align:center;">
+    <h2>Выберите роль</h2>
+    <p style="color:#9ca3af; font-size:13px; margin-top:-6px;">
+      Доступ зависит от выбранного режима
+    </p>
+  </div>
+
+  <div class="card role-card" onclick="location.href='user.html'">
+    <h3>Участник</h3>
+    <p>Регистрация, получение QR-кода и проход на мероприятие</p>
+  </div>
+
+  <div class="card role-card" onclick="location.href='admin.html'">
+    <h3>Администратор</h3>
+    <p>Сканирование QR, управление списком участников</p>
+  </div>
+
+</div>
+</html>
